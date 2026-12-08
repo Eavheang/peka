@@ -66,4 +66,4 @@ After restoring, sign in and open a past conversation and a cited source to chec
 - **Volume names** start with the Compose project name, which is the folder name `config` unless `COMPOSE_PROJECT_NAME` is set. Check with `docker volume ls`.
 - **Re-indexing is automatic.** When an update changes the extractor or chunker version, the index worker re-indexes stored files on start; a backup of the database and files is enough, and vectors never need a separate backup.
 - **Deleting volumes** with `docker compose down -v` deletes the database and stored files. Back up first.
-- **llama.cpp memory** grows over long sessions; restart the `llama` service if the machine runs short of memory (see [Final report: limitations](final-report.md#limitations)).
+- **llama.cpp memory** grows over long sessions; restart the `llama` service if the machine runs short of memory.

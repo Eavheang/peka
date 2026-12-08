@@ -29,9 +29,9 @@
 
 Only admins may set/upload `confidential` and change a file's access level after upload.
 
-## Audit log (FR10 / D-02)
+## Audit log
 
-D-02 is closed on the service: admins can list `audit_events`, and FR10 is no longer partial for the backend.
+Admins can list recorded events via `GET /admin/audit-events`.
 
 | Event | `type` | When | Metadata |
 |-------|--------|------|----------|
@@ -82,7 +82,7 @@ Use a secret manager in real deployments.
 
 ## Network boundary
 
-In local mode (the default), documents, embeddings, search, reranking and the language model stay on the machine. This was tested on 17 November 2026 with the stack's network cut off from the outside: upload, indexing and a cited answer all worked ([NFR03](project/objectives-and-evaluation.md#nfr03-offline-operation)).
+In local mode (the default), documents, embeddings, search, reranking and the language model stay on the machine. This was verified with the stack running on an isolated Docker network with no outbound internet route: upload, indexing and a cited answer all worked.
 
 | Leaves the machine | When | What is sent |
 |--------------------|------|--------------|

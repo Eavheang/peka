@@ -18,7 +18,7 @@ flowchart LR
     api -. "opt-in / optional" .-> ext["Exa, hosted LLM,<br/>Google Drive, SMTP"]
 ```
 
-Solid lines stay on the machine. Dotted lines are optional services outside it; each is off unless configured. More diagrams (ER, sequences, deployment) are in [Design](../project/design.md).
+Solid lines stay on the machine. Dotted lines are optional services outside it; each is off unless configured.
 
 ## Responsibilities
 

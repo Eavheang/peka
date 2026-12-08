@@ -41,7 +41,7 @@ Conversation list uses index `(owner_id, updated_at DESC, id DESC)` for cursor p
 | `015_create_provider_settings` | provider_settings |
 | `016_add_user_display_name` | `display_name` |
 | `017_create_invitations` | invitations |
-| `018_create_audit_events` | `audit_events` (FR10 / D-02) |
+| `018_create_audit_events` | `audit_events` |
 | `019_create_google_drive` | Google Drive connections |
 | `020_allow_stopped_messages` | allow stopped assistant messages |
 | `021_add_search_indexes` | chunk `file_path` and `search_words` (GIN), HNSW on `embedding`, chunk set `centroid` |

@@ -33,7 +33,7 @@ service/
 │   ├── database.py             # Base, get_connection()
 │   ├── workspace_settings.py   # Admin provider settings router
 │   ├── auth/                   # login, users, JWT
-│   ├── audit/                  # FR10 audit log: routes → service → repository
+│   ├── audit/                  # audit log: routes → service → repository
 │   ├── files/                  # upload, list, download, index status
 │   ├── chat/                   # chat, stream, conversations, preview
 │   └── engine/

@@ -200,9 +200,9 @@ Measured on the target minimum hardware (**NVIDIA RTX 3060 Laptop 6 GB VRAM, 16 
 | **Citation Coverage** | **100%** | 211 of 211 answers to answerable questions carry server-built citations |
 | **Time to First Token** | **3.5–3.7 s** / **4.9 s** | Median on 50-doc runs (3.5–3.7 s); 4.9 s median / 7.5 s p95 on 270-file benchmark (target < 10 s) |
 | **Concurrency While Indexing** | **20 / 20 answered** | 10 concurrent users asking 2 questions each while 8 files indexed (2 active slots; others queue up to ~80 s) |
-| **Offline Verification (NFR03)** | **Passed** | Upload, indexing, and cited chat verified on an isolated internal Docker network |
+| **Offline Verification** | **Passed** | Upload, indexing, and cited chat verified on an isolated internal Docker network |
 
-*Caveats:* Measurements come from one 6 GB laptop machine; the 220-doc scale set includes 200 generated documents and the 50-doc corpus represents one fictional company with evaluator-written questions. Full methodology, trade-offs, and limitations are documented in the [Final Report](docs/final-report.md) and [Objectives & Evaluation](docs/project/objectives-and-evaluation.md). Scripts and raw results live in [`eval/`](eval/README.md) (source test documents are excluded).
+*Caveats:* Measurements come from one 6 GB laptop machine; the 220-doc scale set includes 200 generated documents and the 50-doc corpus represents one fictional company with evaluator-written questions. Answer-quality methodology and why OKF summarization was dropped are documented in [Evaluation](docs/evaluation.md).
 
 ---
 
@@ -224,8 +224,7 @@ peka/
 ├── config/       # Docker Compose stacks, Makefile, Nginx config, llama.cpp settings
 ├── service/      # FastAPI REST/SSE API, RAG engine, extraction & async index-worker
 ├── webclient/    # Next.js 16 App Router UI (chat, knowledge library, admin tabs)
-├── docs/         # Architecture, user guides, security, project record & diagrams
-└── eval/         # Recall, latency, concurrency & answer-quality evaluation scripts
+└── docs/         # Architecture, user guides, security, evaluation & diagrams
 ```
 
 ## Documentation
@@ -233,4 +232,4 @@ peka/
 - **Product & Usage:** [What is PEKA?](docs/what-is-peka.md) · [User Guide](docs/user-guide.md) · [System Requirements](docs/system-requirements.md) · [Troubleshooting](docs/glossary-and-troubleshooting.md)
 - **Workflow & Architecture:** [How It Works](docs/how-it-works.md) · [Architecture Overview](docs/architecture/overview.md) · [Document Indexing](docs/architecture/indexing.md) · [Chat & RAG](docs/architecture/chat-and-rag.md) · [Key Flows](docs/architecture/flows.md)
 - **Build & Operate:** [Getting Started](docs/getting-started.md) · [API Reference](docs/service/api-reference.md) · [Data Model](docs/service/data-model.md) · [Docker & Config](docs/config/README.md) · [Security](docs/security.md) · [Backup & Restore](docs/backup-and-restore.md)
-- **Project Record & Results:** [Final Report](docs/final-report.md) · [Objectives & Evaluation](docs/project/objectives-and-evaluation.md) · [Project Record](docs/project/README.md) · [All Docs](docs/README.md)
+- **Evaluation & Index:** [Answer-Quality Evaluation](docs/evaluation.md) · [All Docs](docs/README.md)

@@ -1,6 +1,6 @@
 # System requirements and running PEKA locally
 
-This page is for someone who wants to run PEKA on their own machine and use it. It covers what PEKA is, what hardware and software it needs, how to start it, and what to expect from it on a small machine. The numbers come from the [final report](final-report.md) and later runs on the same machine, all on the minimum hardware below.
+This page is for someone who wants to run PEKA on their own machine and use it. It covers what PEKA is, what hardware and software it needs, how to start it, and what to expect from it on a small machine. The numbers below were measured on the target minimum hardware.
 
 ## What PEKA is
 
@@ -8,7 +8,7 @@ PEKA (Private Enterprise Knowledge Assistant) is an organization-private assista
 
 ## Minimum requirements
 
-These are the requirements the project targets, and the final report was measured on exactly this class of machine.
+These are the requirements PEKA targets, and the benchmark numbers below were measured on this class of machine.
 
 | Item | Minimum | Notes |
 |------|---------|-------|
@@ -81,13 +81,13 @@ If the machine has no 6 GB NVIDIA GPU, skip steps 1 and `make llm` and point `LL
 | How long does indexing take? | About 50 to 55 s for all 70 evaluation files, one file at a time. |
 | Can it serve 10 people at once? | **Not in parallel.** They take turns: with 10 users asking 2 questions each, all 20 were answered and the slowest took about 80 s, with or without files indexing. |
 
-"At the same moment" means questions being answered at the same time. People who only ask now and then share the capacity, so a team of a few occasional users rarely waits, while 10 people asking together wait in turn. The options for raising the limit are in the [final report](final-report.md#how-many-users-does-this-system-serve). `LLM_MAX_CONCURRENT_CHATS` sets the limit for a larger context or a hosted model.
+"At the same moment" means questions being answered at the same time. People who only ask now and then share the capacity, so a team of a few occasional users rarely waits, while 10 people asking together wait in turn. `LLM_MAX_CONCURRENT_CHATS` sets the limit for a larger context or a hosted model.
 
 Good habits on this hardware:
 
 - Name the subject in the question ("In the Employee Handbook, how many days...") because search finds the right document more often that way.
 - Expect one answer to take about 6 s, and wait for it before asking the next question.
-- If answers suddenly take over 30 s after the laptop slept, reboot. The GPU can stay at low clocks after a suspend, and restarting the containers does not clear it. See [Limitations](final-report.md#limitations).
+- If answers suddenly take over 30 s after the laptop slept, reboot. The GPU can stay at low clocks after a suspend, and restarting the containers does not clear it.
 
 ## Where to go next
 
