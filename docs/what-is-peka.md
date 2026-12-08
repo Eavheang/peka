@@ -40,7 +40,7 @@ PEKA’s answer:
 **It is not:**
 
 - A general-purpose public chatbot marketplace
-- A full DMS / SharePoint replacement (no rich collaboration, versioning UI, or folder sync)
+- A full DMS / SharePoint replacement (no rich collaboration or versioning UI; the only sync is one admin-chosen Google Drive folder, once a day)
 - Guaranteed hallucination-free (citations and prompts reduce risk; operators still review indexing quality)
 - Multi-tenant SaaS out of the box (one org / one deployment model)
 

@@ -17,12 +17,13 @@ Both workflows run on `pull_request` to `main` with path filters. They are **CI 
 
 - Paths: `service/**` (or the workflow file)
 - Python 3.12, `pip install -r requirements.txt`, `python -m pytest`
+- Service container `pgvector/pgvector:pg16`; `TEST_DATABASE_URL` points the search SQL tests (`tests/test_search_database.py`) at it
 - Working directory: `service`
 
 ### Frontend — `.github/workflows/frontend.yml`
 
 - Paths: `webclient/**` (or the workflow file)
-- Bun (`oven-sh/setup-bun@v2`), `bun ci`, `bun run tsc`, `bun run lint`
+- Bun (`oven-sh/setup-bun@v2`), `bun ci`, `bun run tsc`, `bun run lint`, `bun run test`
 - Working directory: `webclient`
 
 ## Running tests locally

@@ -19,6 +19,22 @@ This page records the answer-quality evaluation method, historical runs, and why
 
 When PEKA cites nothing, the RAGAS metrics are scored 0 for that question: nothing backs the answer and nothing relevant was found.
 
+## Latest runs (December 2026)
+
+Run on the minimum hardware (RTX 3060 Laptop 6 GB VRAM, 16 GB RAM) with the local Gemma 4 E4B model and no cloud calls. Summary also in the [README](../README.md#evaluation).
+
+| Set | Result |
+|-----|--------|
+| 50 distinct documents, main set | 149 of 151 answers correct |
+| 50 distinct documents, held-out set | 60 of 60 correct |
+| Questions that join two documents | 32 of 34 in each of 3 runs, up from 19 of 34 before the second search |
+| Unanswerable questions | 14 of 14 declined (50-doc sets), 8 of 8 (70-file set) |
+| Document Recall@5 | 100% on 211 reworded questions and 400 generated questions (220 docs); 98.3% on 59 real questions |
+| Citation coverage | 211 of 211 answers to answerable questions carry citations |
+| Time to first token | Median 3.5–3.7 s on the 50-doc runs; 4.9 s median, 7.5 s p95 on 270 files |
+
+The 50-doc corpus is one fictional company with evaluator-written questions, and the 220-doc scale set includes 200 generated documents.
+
 ## From OKF pages to original text
 
 PEKA first indexed Open Knowledge Format (OKF) pages. The idea was that an LLM could turn a long document into one clear page, and that chunks of those pages would give better answers than chunks of the raw text. Testing did not show that, so PEKA now indexes each document's original text and the OKF conversion has been removed.
@@ -100,6 +116,6 @@ Ordered by expected gain. These runs predate source-text indexing, which now cov
 3. **Make headings unique within a page.** Two sections with the same heading hid a delivery calendar.
 4. **Reject or retry answers with no citations,** and set `refused` when the answer says the information is not available. The server now refuses when no passage matches. A reply the model declines in words still has `refused: false`.
 5. **Deduplicate formats at upload or rank one format per topic,** so answers stop mixing conflicting figures from copies of the same report.
-6. **Cap chunk length below the embedding model's 512 tokens.** The chunker allows 3,000 characters.
+6. **Cap chunk length below the embedding model's 512 tokens.** Done: chunks are now capped at 400 tokens (`MAX_CHUNK_TOKENS` in `service/app/engine/chunks/chunker.py`).
 
 Already in the code: splitting on every Markdown heading level, the file name and heading in each embedded chunk, and hybrid keyword plus vector search.

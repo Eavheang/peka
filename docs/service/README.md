@@ -1,6 +1,6 @@
 # Service (backend)
 
-FastAPI application that powers PEKA: authentication, document ingestion, vector search, chat (sync + SSE), and admin provider settings. A sibling process (`index-worker`) converts uploads into the Open Knowledge Format knowledge base and indexes embeddings.
+FastAPI application that powers PEKA: authentication, document ingestion, vector search, chat (sync + SSE), and admin provider settings. A sibling process (`index-worker`) chunks each upload's original text, indexes embeddings, and runs the daily Google Drive folder sync.
 
 Package entrypoint: `app.main:app`  
 Interactive OpenAPI: http://localhost:8000/docs  
@@ -11,7 +11,7 @@ Health: `GET /health` → `{"status":"ok"}`
 | Piece | Detail |
 |-------|--------|
 | Runtime | Python 3.12 |
-| Framework | FastAPI `0.115.4` |
+| Framework | FastAPI `0.165.0` |
 | ASGI | uvicorn |
 | Settings | pydantic-settings |
 | DB access | psycopg 3 (runtime SQL) + SQLAlchemy models (Alembic) |
@@ -36,15 +36,16 @@ service/
 │   ├── audit/                  # audit log: routes → service → repository
 │   ├── files/                  # upload, list, download, index status
 │   ├── chat/                   # chat, stream, conversations, preview
+│   ├── google_drive/           # Drive import (Picker) and admin folder sync
 │   └── engine/
 │       ├── ai_runtime.py       # structured generate / stream
 │       ├── source_extractor.py
-│       ├── indexing/           # indexing worker, jobs
+│       ├── indexing/           # indexing worker, jobs, Drive sync tick
 │       ├── chunks/             # chunker, embeddings, models
 │       ├── search/             # vector search API
 │       └── web_search/         # Exa client
-├── alembic/versions/           # 002…018
-├── storage/                    # uploads, extracted JSON, knowledge_base
+├── alembic/versions/           # 002…026
+├── storage/                    # uploads by type (pdf, docx, …) and extracted text
 ├── tests/
 ├── Dockerfile
 ├── requirements.txt
@@ -111,6 +112,9 @@ Requires reachable Postgres (with `vector`), embedding server, and LLM endpoint.
 | `APP_BASE_URL` | no | Default `http://localhost:3000`. Fallback base for invitation links. Normally the link uses the admin's own browser address (the request `Origin`), so it matches localhost, a LAN address or a tunnel without any switching; this value is used only when a request carries no valid `Origin` (e.g. curl) |
 | `INVITATION_EXPIRE_DAYS` | no | 1–30, default 7 |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | no | Invitation email over STARTTLS (default port 587). Gmail: `smtp.gmail.com` plus an app password. Empty host disables sending; admins can still copy the invite link |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Google OAuth web client. Empty client ID disables Drive import and folder sync |
+| `GOOGLE_API_KEY` / `GOOGLE_APP_ID` | no | Google Picker API key and Cloud project number |
+| `GOOGLE_REDIRECT_URI` | no | Default `http://localhost:8000/integrations/google/callback` |
 
 `LLAMA_*` env names are **not** supported; use `LLM_*`.
 
@@ -140,6 +144,10 @@ Retrieval planning, KB and/or Exa grounding, structured answers with citations, 
 ### Chunks & embeddings (`app/engine/chunks/`)
 
 Structure-aware chunking of original text, TEI embeddings, `chunk_sets` versioning (`building` → `active`, old → `superseded`).
+
+### Google Drive (`app/google_drive/`)
+
+Per-user import of picked files (scope `drive.file`) and the admin folder sync (`drive.readonly`), run daily by the indexing worker. Refresh tokens are Fernet-encrypted. See [API reference](api-reference.md).
 
 ### Workspace settings (`app/workspace_settings.py`)
 
