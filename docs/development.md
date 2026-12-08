@@ -11,7 +11,7 @@ Hooks live in `.husky/`. **pre-commit** and **pre-push** share the same logic ov
 
 ## GitHub Actions
 
-Both workflows run on `pull_request` to `main` with path filters. They are **CI only** (no image push / deploy).
+The backend and frontend workflows run on `pull_request` to `main` with path filters. They are **CI only** (no image push / deploy). The docs workflow also deploys the docs site.
 
 ### Backend — `.github/workflows/backend.yml`
 
@@ -25,6 +25,24 @@ Both workflows run on `pull_request` to `main` with path filters. They are **CI 
 - Paths: `webclient/**` (or the workflow file)
 - Bun (`oven-sh/setup-bun@v2`), `bun ci`, `bun run tsc`, `bun run lint`, `bun run test`
 - Working directory: `webclient`
+
+### Docs site — `.github/workflows/docs.yml`
+
+- Paths: `docs/**` (or the workflow file)
+- Bun, `bun ci`, `bun run build` (VitePress); a dead relative link fails the build
+- On `pull_request`: build only. On push to `main`: build and deploy to GitHub Pages at https://eavheang.me/peka/
+- Working directory: `docs`
+
+## Docs site
+
+`docs/` is plain Markdown that reads on GitHub and is also built into a [VitePress](https://vitepress.dev/) site. Config and sidebar: `docs/.vitepress/config.ts`. A new page needs a sidebar entry there.
+
+```bash
+cd docs
+bun install
+bun run dev      # http://localhost:5173/peka/ with live reload
+bun run build    # same check CI runs
+```
 
 ## Running tests locally
 
