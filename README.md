@@ -229,6 +229,8 @@ peka/
 
 ## Documentation
 
+Browse it as a site with search: **[eavheang.github.io/peka](https://eavheang.github.io/peka/)**. The same pages live in [`docs/`](docs/README.md).
+
 - **Product & Usage:** [What is PEKA?](docs/what-is-peka.md) · [User Guide](docs/user-guide.md) · [System Requirements](docs/system-requirements.md) · [Troubleshooting](docs/glossary-and-troubleshooting.md)
 - **Workflow & Architecture:** [How It Works](docs/how-it-works.md) · [Architecture Overview](docs/architecture/overview.md) · [Document Indexing](docs/architecture/indexing.md) · [Chat & RAG](docs/architecture/chat-and-rag.md) · [Key Flows](docs/architecture/flows.md)
 - **Build & Operate:** [Getting Started](docs/getting-started.md) · [API Reference](docs/service/api-reference.md) · [Data Model](docs/service/data-model.md) · [Docker & Config](docs/config/README.md) · [Security](docs/security.md) · [Backup & Restore](docs/backup-and-restore.md)

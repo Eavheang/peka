@@ -2,7 +2,7 @@
 
 A repeatable check of how well PEKA answers questions about the indexed documents. It asks PEKA questions with known answers and scores each reply: a deterministic retrieval check, plus either a human-style grade of each answer or [RAGAS](https://docs.ragas.io/) (an open-source RAG evaluation library).
 
-This page records the answer-quality evaluation method, historical runs, and why OKF summarization was dropped. Summary benchmark metrics are in the [README](../README.md#evaluation).
+This page records the answer-quality evaluation method, historical runs, and why OKF summarization was dropped. Summary benchmark metrics are in the [README](https://github.com/Eavheang/peka#evaluation).
 
 ## What is measured
 
@@ -21,7 +21,7 @@ When PEKA cites nothing, the RAGAS metrics are scored 0 for that question: nothi
 
 ## Latest runs (December 2026)
 
-Run on the minimum hardware (RTX 3060 Laptop 6 GB VRAM, 16 GB RAM) with the local Gemma 4 E4B model and no cloud calls. Summary also in the [README](../README.md#evaluation).
+Run on the minimum hardware (RTX 3060 Laptop 6 GB VRAM, 16 GB RAM) with the local Gemma 4 E4B model and no cloud calls. Summary also in the [README](https://github.com/Eavheang/peka#evaluation).
 
 | Set | Result |
 |-----|--------|
