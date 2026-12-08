@@ -30,7 +30,7 @@ The backend and frontend workflows run on `pull_request` to `main` with path fil
 
 - Paths: `docs/**` (or the workflow file)
 - Bun, `bun ci`, `bun run build` (VitePress); a dead relative link fails the build
-- On `pull_request`: build only. On push to `main`: build and deploy to GitHub Pages at https://eavheang.github.io/peka/
+- On `pull_request`: build only. On push to `main`: build and deploy to GitHub Pages at https://eavheang.me/peka/
 - Working directory: `docs`
 
 ## Docs site
