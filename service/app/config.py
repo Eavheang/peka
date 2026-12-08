@@ -24,8 +24,10 @@ class Settings(BaseSettings):
     search_top_k: int = 10
     search_similarity_floor: float = 0.3
     rerank_base_url: str = "http://localhost:8082"
-    rerank_candidates: int = Field(default=20, ge=1, le=32)  # TEI rejects more than 32 texts per request.
-    rerank_top_k: int = 5
+    # Only the hybrid top 6 are reranked: from 20, the CPU cross-encoder pushed table rows and a second
+    # document's passages out of the top 5, and took 3 times as long.
+    rerank_candidates: int = Field(default=6, ge=1, le=32)  # TEI rejects more than 32 texts per request.
+    rerank_top_k: int = 6
     # Below this top rerank score the documents do not cover the question. Depends on the rerank model; 0 turns it off.
     search_evidence_floor: float = 0.1
     # From this rerank score an answer block counts as drawn from a source, when the model cited none.

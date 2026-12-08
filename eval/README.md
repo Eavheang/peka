@@ -25,7 +25,7 @@ Because the 70-file corpus repeats the same content in different formats, result
 | `results-perf/2026-11-07-source-text/` | 7 November 2026 | First run on original text with the reranker | [Answer-quality evaluation](../docs/evaluation.md#from-okf-pages-to-original-text) |
 | `results-perf/2026-11-07-search-indexes/` | 7 November 2026 | HNSW and keyword index checks, with `measure.py` | `notes.md` in the folder |
 | `results-perf/2026-11-07-final/` | 7 November 2026 | Final recall (220 documents), latency, load and graded answers | [Final report](../docs/final-report.md); `notes.md` in the folder |
-| `revolumark/` | 12 November 2026 | 50 distinct documents: 160 main and 65 held-out questions, before (`*_baseline`) and after the fixes | [Final report: 50 distinct documents](../docs/final-report.md#evaluation-on-50-distinct-documents-2026-11-12) |
+| `revolumark/` | 12 November 2026 | 50 distinct documents: 160 main and 65 held-out questions, before (`*_baseline`) and after the fixes; `questions_twodoc.jsonl` adds 25 questions that join two documents (8 December 2026) | [Final report: 50 distinct documents](../docs/final-report.md#evaluation-on-50-distinct-documents-2026-11-12) |
 | `nfr-2026-11-17/` | 17 November 2026 | Deployment from a clean clone (NFR07) and upload, index and chat with no route out (NFR03) | [Objectives and evaluation](../docs/project/objectives-and-evaluation.md#nfr03-offline-operation) |
 
 ## Scripts

@@ -240,7 +240,7 @@ Search time did not change (about 0.4 s mean, 0.6 s p95). Two other ideas were t
 
 | Cause | Questions | What would fix it |
 |-------|-----------|-------------------|
-| Questions that need two documents: PEKA searches once and finds one half | 4 of 9 such questions | A second search for questions that join two facts |
+| Questions that need two documents: PEKA searches once and finds one half | 4 of 9 such questions | A second search for questions that join two facts: done, see [Two-document questions](#two-document-questions-2026-12-08) |
 | The reranker ranks the right passage, which reaches the 20 candidates, out of the top 5 | 3 | A stronger reranker that stays fast on the CPU |
 | The model misread the passage ranked first | 1 | A stronger model |
 | A question that compares every row of a large spreadsheet ("highest CPA") | 1 | Computing over the sheet instead of reading 5 chunks |
@@ -248,6 +248,32 @@ Search time did not change (about 0.4 s mean, 0.6 s p95). Two other ideas were t
 These misses are mostly declines or half answers. Three answers were wrong. One gave the hourly rate of a role the answer had guessed, one picked the wrong campaign as the most expensive, and one gave the 90 brands RevoluMark serves as the number of DataHive's clients (18). Each question was asked once, and answers change between runs: the run before the last review fixes, on the same search, scored 146 of 151 and 58 of 60, with different questions missed. For example, "Who won Rookie of the Year?" failed in one run and passed in the next. A goal such as 99.99% cannot be measured on 211 questions, where one miss is already 0.5%.
 
 **Caveats.** The documents come from one fictional company and the questions were written by the evaluator after reading them, so they follow the documents' wording more than real users would. Rewording 137 of the 211 answerable questions and holding out 60 reduces that. The change bumps the extractor and chunker versions, so the index worker re-extracts and re-indexes files already uploaded when it starts (see [Indexing](architecture/indexing.md#re-indexing-existing-files)).
+
+## Two-document questions (2026-12-08)
+
+Same 50 documents, stack and local model as above, on a fresh database. 25 more questions that join two documents ([`questions_twodoc.jsonl`](../eval/revolumark/questions_twodoc.jsonl)) joined the 9 already in the main and held-out sets, so one flipped question no longer swings the result. Three changes, each kept only when it measured better:
+
+1. At most 3 chunks of one file before other files get a turn, so one long document cannot fill every candidate slot.
+2. The cross-encoder reranks the hybrid top 6 instead of 20 and chat keeps 6: from 20 it pushed table rows and second-document passages out of the top 5, and it took 3 times as long. Sources reach the model as plain text instead of JSON (5 sources: 3,791 tokens down to 2,543).
+3. A question with a joining word (*and*, *compare*, *both*…) gets a second search after the first one. A short model call reads the first results and writes a query that names what they found, so "who were their account directors?" becomes "account directors for Sunbelt Mattress and Quill Stationery". A `second_query` planned before searching, as first proposed, scored 31 of 34 on key recall against 34 of 34, because it cannot name what the first search will find, and with thinking on it took 2 to 6 s.
+
+| 34 two-document questions | `main` | Changes 1 and 2 | All three |
+|---|---|---|---|
+| Correct, all facts (3 runs) | 19, 19, 19 | 25 to 27 | **32, 32, 32** |
+| Cited | 33 to 34 | 33 to 34 | 33 to 34 |
+| First token, median | 6.4 to 6.8 s | 5.4 to 6.3 s | 6.1 to 6.6 s |
+
+The two misses left: Kestrel Bank's revenue is right but written "$5,100,000" where the check looks for "5.1", and "the hourly rate for the role Dr. Oliver Grant holds" has no joining word, so it gets one search, which does not find his role.
+
+| Regression check, one run | Before (this report) | All three |
+|---|---|---|
+| Main set, correct | 145 of 151 | 149 of 151 (148 by the string check; the extra miss is "Rookie of the Year", which flips between runs) |
+| Held-out set, correct | 57 of 60 | 60 of 60 |
+| Cited | | 151 of 151, 60 of 60 |
+| Unanswerable, declined | 14 of 14 | 14 of 14 |
+| First token, median: main / held out | 4.0 s / 3.9 s | 3.7 s / 3.5 s |
+
+The second search costs about 0.7 s per question that has a joining word (one search 0.13 to 0.19 s median, with the follow-up 0.85 to 0.96 s). It also runs on one-fact questions that contain *and*, which is 30 of the 225 main and held-out questions; on those, key-fact recall stayed 29 of 30 and the main and held-out scores did not drop. Questions without a joining word make no extra call.
 
 ## How many users does this system serve?
 

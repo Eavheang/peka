@@ -266,12 +266,15 @@ sequenceDiagram
     end
     A->>E: Embed the query
     A->>D: Vector and keyword search, filtered by the role's access levels
-    A->>R: Rerank 20 candidates
-    A->>A: Keep the top 5
+    A->>R: Rerank 6 candidates, at most 3 from one file
+    opt the query may join two facts
+        A->>L: Write a query for what the results leave out
+        A->>D: Search again and merge, up to 8 sources
+    end
     alt no results and a question about a private fact
         A-->>W: Fixed reply, refused = true, no citations
     else results found
-        A->>L: Question, recent history and 5 sources
+        A->>L: Question, recent history and the sources
         L-->>A: Answer blocks with source ids
         A->>A: Add [n] markers and citations from the search results
         A-->>W: Stream text, then the citations

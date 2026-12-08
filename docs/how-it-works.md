@@ -94,7 +94,8 @@ If the user disabled web search, a `web_search` plan falls back to knowledge-bas
 2. Cosine similarity against **active** chunks: `1 - (embedding <=> query)`.
 3. Filter by role ACL (`staff` → `general` only; `senior`/`admin` → also `confidential`).
 4. Drop hits below `SEARCH_SIMILARITY_FLOOR` (default `0.3`).
-5. Rerank the top `RERANK_CANDIDATES` (default `20`) with a local cross-encoder. Chat keeps `RERANK_TOP_K` (default `5`); `POST /search` keeps `SEARCH_TOP_K`. If the reranker fails, the hybrid order is kept.
+5. Rerank the top `RERANK_CANDIDATES` (default `6`), at most 3 from one file, with a local cross-encoder. Chat keeps `RERANK_TOP_K` (default `6`); `POST /search` keeps `SEARCH_TOP_K`. If the reranker fails, the hybrid order is kept.
+6. A chat question that may join two facts ("…, and who is its account director?") gets a second search for what the first results leave out, written by a short model call that names what they found. See [Chat and RAG](architecture/chat-and-rag.md#second-search-for-questions-that-join-two-facts).
 
 **Web path:** call Exa when configured; results become citation sources with URLs.
 

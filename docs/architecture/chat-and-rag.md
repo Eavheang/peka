@@ -15,7 +15,7 @@ User query (+ history)
           │
           ▼
 ┌───────────────────┐
-│ Server retrieval  │  KB vector search or Exa (at most one path)
+│ Server retrieval  │  KB search (a second one when a question joins two facts) or Exa
 └─────────┬─────────┘
           │
           ▼
@@ -72,11 +72,17 @@ Output shape:
 2. Rank by cosine similarity on **active** chunk embeddings, above `SEARCH_SIMILARITY_FLOOR` (default `0.3`)  
 3. Rank by keyword match separately, any query word counting, rare words weighted higher (a word found in every document, such as the company name, counts little)  
 4. Filter `access_level` by role; keep only the best-ranked format of each file name  
-5. Let the two lists take turns filling the candidates, ties broken by reciprocal rank fusion, so a passage only keywords find still reaches the reranker  
-6. Rerank the top `RERANK_CANDIDATES` (default `20`) with the local cross-encoder; if it fails, log a warning and keep the hybrid order  
-7. Limit to `RERANK_TOP_K` (default `5`) for chat, or `SEARCH_TOP_K` for `POST /search`
+5. Let the two lists take turns filling the candidates, ties broken by reciprocal rank fusion, so a passage only keywords find still reaches the top; keep at most 3 chunks per file before backfilling so one document cannot crowd out a second relevant file  
+6. Rerank the top `RERANK_CANDIDATES` (default `6`) with the local cross-encoder; if it fails, log a warning and keep the hybrid order  
+7. Limit to `RERANK_TOP_K` (default `6`) for chat, or `SEARCH_TOP_K` for `POST /search`
 
 Returned fields become chat sources: title, heading, snippet/content, locations, scores, file ids.
+
+### Second search for questions that join two facts
+
+A search query that may join two facts (it contains *and*, *compare*, *compared*, *versus*, *vs*, *both*, *while* or *whereas*) gets one more short model call after the first search. It reads the question and the first 600 characters of each result, and returns either `null` (the results already hold everything) or one query for the missing part that names what the results found. "Which two clients were lost in Q3 2026, and who were their account directors?" first finds the board report naming Sunbelt Mattress and Quill Stationery, then searches "account directors for Sunbelt Mattress and Quill Stationery". A plan made before searching cannot name them.
+
+The two result lists take turns, repeated chunks keep their first place, and up to 8 results stay, cut to 8,000 characters of content so the prompt stays within its context budget. Each result keeps its rerank score from its own search. The evidence check still reads the first result, the first search's best, which is the only one scored against the question itself. The call runs without thinking and without a JSON grammar (llama.cpp thinks under one even at `reasoning_effort` `none`): about 0.6 to 0.8 s. If it fails, the first search's results are used.
 
 ## Web search
 
@@ -94,7 +100,7 @@ System rules (summary):
 - Separate sourced facts from general analysis into different blocks.
 - At least one nonempty block.
 
-When search ran, the server injects a `<search_results>` message with truncated content and the list of valid source IDs for this turn.
+When search ran, the server injects a `<search_results>` message with plain-text source entries (`[source-N] title | heading` followed by truncated content) and the list of valid source IDs for this turn.
 
 ### Citation assembly
 

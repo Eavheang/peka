@@ -13,6 +13,9 @@ _CANDIDATES_PER_RESULT = 24
 # Files with the same name count as one document at this centroid similarity. Real format copies
 # measured 0.895 or above, and 95% of different documents 0.845 or below.
 _SAME_DOCUMENT_SIMILARITY = 0.85
+# A file's chunks past this many wait until every other file had its turn: one long document filled all
+# the candidates, and a question joining two documents lost the second.
+_MAX_CHUNKS_PER_FILE = 3
 
 
 class SearchRepository:
@@ -90,7 +93,10 @@ class SearchRepository:
                 JOIN documents d ON d.id = r.id
                 -- Each branch's best rows first, taking turns: by fused score alone, rows that are middling in
                 -- both lists push out one that only keywords find, such as the one passage with a rare word.
-                ORDER BY r.best, r.rrf DESC LIMIT %(limit)s
+                -- A file's rows past the first few wait until every file had its turn.
+                ORDER BY greatest(
+                    row_number() OVER (PARTITION BY kc.file_id ORDER BY r.best, r.rrf DESC) - %(max_per_file)s, 0
+                ), r.best, r.rrf DESC LIMIT %(limit)s
                 """,
                 {
                     "levels": list(allowed_access_levels),
@@ -100,6 +106,7 @@ class SearchRepository:
                     "pool": top_k * 4,
                     "candidates": top_k * _CANDIDATES_PER_RESULT,
                     "same_document": _SAME_DOCUMENT_SIMILARITY,
+                    "max_per_file": _MAX_CHUNKS_PER_FILE,
                     "limit": top_k,
                 },
             ).fetchall()

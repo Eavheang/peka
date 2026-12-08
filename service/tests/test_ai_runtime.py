@@ -69,6 +69,18 @@ def test_generate_structured_accepts_json_markdown_fence() -> None:
     assert result.blocks[0].text == "Answer"
 
 
+def test_generate_structured_without_thinking_asks_for_none_and_parses_the_text() -> None:
+    model = ai.testing.FakeModel([
+        ai.user_message("question"),
+        ai.assistant_message('```json\n{"blocks":[{"kind":"general","text":"Answer","source_ids":[]}]}\n```'),
+    ])
+
+    result = generate_structured([ai.user_message("question")], ModelAnswer, model=model, think=False)
+
+    assert result.blocks[0].text == "Answer"
+    assert ai_runtime._inference_params(think=False).reasoning.effort is None
+
+
 def test_stream_structured_text_yields_model_text_deltas() -> None:
     model = ai.testing.FakeModel([
         ai.user_message("question"),
