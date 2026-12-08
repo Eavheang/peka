@@ -38,10 +38,11 @@ def _model() -> tuple[ai.Model, ai.Provider]:
     return ai.Model(id=config["llm_model"], provider=provider), provider
 
 
-def _inference_params() -> ai.InferenceRequestParams:
-    return ai.InferenceRequestParams(
-        output=ai.OutputParams(max_tokens=settings.llm_max_tokens)
-    )
+def _inference_params(think: bool = True) -> ai.InferenceRequestParams:
+    output = ai.OutputParams(max_tokens=settings.llm_max_tokens)
+    if think:
+        return ai.InferenceRequestParams(output=output)
+    return ai.InferenceRequestParams(output=output, reasoning=ai.ReasoningParams(effort=None))
 
 
 def first_error_line(error: ValidationError) -> str:
@@ -141,12 +142,18 @@ async def _run_structured_stream(
     model: ai.Model,
     messages: list[ai.messages.Message],
     output_type: type[StructuredOutput],
+    think: bool,
 ) -> StructuredOutput:
+    # Without thinking, also without a JSON grammar: llama.cpp still thinks under one, even at
+    # reasoning_effort "none". A short plan took 2 to 6 seconds with thinking and 0.5 without.
+    # ponytail: no grammar means nothing forces valid JSON; invalid output fails like any other.
     async with ai.stream(
-        model, messages, output_type=output_type, params=_inference_params()
+        model, messages, output_type=output_type if think else None, params=_inference_params(think)
     ) as stream:
         async for _ in stream:
             pass
+        if not think:
+            return parse_structured_output(stream.message.text, output_type)
         try:
             output = stream.output
         except ValidationError:
@@ -175,6 +182,7 @@ async def _generate_structured(
     output_type: type[StructuredOutput],
     *,
     model: ai.Model | None = None,
+    think: bool = True,
 ) -> StructuredOutput:
     provider: ai.Provider | None = None
     try:
@@ -183,7 +191,7 @@ async def _generate_structured(
 
         for attempt in range(_MAX_STRUCTURED_ATTEMPTS):
             try:
-                return await _run_structured_stream(model, messages, output_type)
+                return await _run_structured_stream(model, messages, output_type, think)
             except (ValidationError, AIModelError) as error:
                 # A second full generation would hold the model while others wait.
                 raise AIModelError("Model returned an invalid structured response") from error
@@ -253,5 +261,6 @@ def generate_structured(
     output_type: type[StructuredOutput],
     *,
     model: ai.Model | None = None,
+    think: bool = True,
 ) -> StructuredOutput:
-    return asyncio.run(_generate_structured(messages, output_type, model=model))
+    return asyncio.run(_generate_structured(messages, output_type, model=model, think=think))

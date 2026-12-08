@@ -491,3 +491,26 @@ def test_files_indexed_by_an_older_chunker_are_queued_again(owner, status):
     state = lambda file: execute("SELECT status, attempts, last_error FROM index_jobs WHERE file_id = %s", file["id"])
     assert state(old) == ("queued", 0, None)
     assert state(current) == (status, 3, "x")
+
+
+def test_one_file_does_not_crowd_another_out_of_the_top_results(owner):
+    run = uuid4().hex[:8]
+    dominant = index_file(
+        f"div/{run}-first.txt",
+        "general",
+        owner.id,
+        [(f"Part {i}", unit_vector(1, 0.01 * i)) for i in range(6)],
+    )
+    second = index_file(
+        f"div/{run}-second.txt",
+        "general",
+        owner.id,
+        [("Other fact", unit_vector(0.9, -0.3))],
+    )
+    owner.files.extend([dominant, second])
+
+    results = search_repository.search_chunks(unit_vector(1, 0), ("general",), top_k=6)
+    ours = [row for row in results if run in row["stem"]]
+
+    assert any(row["file_id"] == second["id"] for row in ours)
+    assert sum(row["file_id"] == dominant["id"] for row in ours[:4]) == 3
