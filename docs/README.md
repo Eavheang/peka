@@ -1,6 +1,6 @@
 # PEKA Documentation
 
-Also published as a searchable site: https://eavheang.me/peka/
+Also published as a searchable site: https://peka.eavheang.me/
 
 **PEKA** (Private Enterprise Knowledge Assistant) is an organization-private RAG assistant. Users upload documents, the system chunks their original text into a knowledge base, embeds it for retrieval, and answers questions with citations—optionally augmented by web search.
 

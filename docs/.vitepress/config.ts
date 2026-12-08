@@ -6,7 +6,6 @@ export default withMermaid(
   defineConfig({
     title: "PEKA Docs",
     description: "Private Enterprise Knowledge Assistant: self-hosted RAG with cited answers",
-    base: "/peka/",
     // The root README is the home page; sub-folder READMEs keep their /<dir>/README route so links work on GitHub too.
     rewrites: { "README.md": "index.md" },
     srcExclude: ["node_modules/**"],

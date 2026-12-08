@@ -229,7 +229,7 @@ peka/
 
 ## Documentation
 
-Browse it as a site with search: **[eavheang.me/peka](https://eavheang.me/peka/)**. The same pages live in [`docs/`](docs/README.md).
+Browse it as a site with search: **[peka.eavheang.me](https://peka.eavheang.me/)**. The same pages live in [`docs/`](docs/README.md).
 
 - **Product & Usage:** [What is PEKA?](docs/what-is-peka.md) · [User Guide](docs/user-guide.md) · [System Requirements](docs/system-requirements.md) · [Troubleshooting](docs/glossary-and-troubleshooting.md)
 - **Workflow & Architecture:** [How It Works](docs/how-it-works.md) · [Architecture Overview](docs/architecture/overview.md) · [Document Indexing](docs/architecture/indexing.md) · [Chat & RAG](docs/architecture/chat-and-rag.md) · [Key Flows](docs/architecture/flows.md)
