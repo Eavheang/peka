@@ -10,6 +10,16 @@ Run all Compose commands from `config/` unless noted otherwise.
 
 ## One-time setup
 
+First create the **service** env. `make setup` runs migrations and starts the API, which refuses to boot without a real `JWT_SECRET_KEY`:
+
+```bash
+cp service/.env.example service/.env
+openssl rand -base64 32   # paste into JWT_SECRET_KEY
+# also set LLM_* (or keep the local llama defaults) and ADMIN_EMAIL / ADMIN_PASSWORD
+```
+
+Then, from `config/`:
+
 ```bash
 cd config
 make setup
@@ -22,13 +32,6 @@ make setup
 3. Run `alembic upgrade head` (so tables exist before the API boots)
 4. Build and start `service`, `index-worker`
 5. Install webclient dependencies with Bun and start `webclient` + `proxy`
-
-Also copy and fill **service** env before first useful run:
-
-```bash
-cp service/.env.example service/.env
-# edit JWT_SECRET_KEY, LLM_*, ADMIN_* as needed
-```
 
 Webclient (local Bun outside Docker):
 

@@ -29,7 +29,7 @@ Solid lines stay on the machine. Dotted lines are optional services outside it; 
 | **index-worker** | Polls `index_jobs`, chunks original text, embeds, activates chunk sets. Once a minute, runs the Google Drive folder sync when due |
 | **postgres** | Users, invitations, files, jobs, chunk sets, chunks (vector), conversations, messages, audit events, Google Drive connections, provider settings |
 | **embeddings** | Hugging Face Text Embeddings Inference (OpenAI-compatible `/v1/embeddings`) |
-| **reranker** | Hugging Face Text Embeddings Inference with a cross-encoder; scores the top 20 search candidates on the CPU |
+| **reranker** | Hugging Face Text Embeddings Inference with a cross-encoder; scores the top 6 search candidates (`RERANK_CANDIDATES`) on the CPU |
 | **llama** (optional) | Local OpenAI-compatible chat completions for chat |
 | **nginx** | Single entry: UI + `/api` strip-proxy; long timeouts for streams |
 

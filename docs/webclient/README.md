@@ -20,7 +20,7 @@ App metadata title: **PEKA** — description: **PEKA - Private Enterprise Knowle
 | Lint/format | oxlint, oxfmt | — |
 | Package manager | **Bun** (`bun.lock`) | — |
 
-Scripts: `dev`, `build`, `start`, `lint`, `lint-fix`, `format`, `format-check`, `tsc`.
+Scripts: `dev`, `build`, `start`, `lint`, `lint-fix`, `test` (`bun test`), `format`, `format-check`, `tsc`.
 
 `next.config.ts` sets `output: "standalone"` for the Docker image.
 
@@ -64,7 +64,7 @@ Route groups `(public)` / `(workspace)` do not appear in the URL.
 | `/workspace` | New chat |
 | `/workspace/[conversationId]` | Existing conversation |
 | `/workspace/knowledge` | Upload + file table |
-| `/workspace/settings` | Profile + password |
+| `/workspace/settings` | Profile, password, theme |
 | `/workspace/admin` | Users and invitations (admin); `admin/layout.tsx` adds the tabs and the admin-only check |
 | `/workspace/admin/settings` | Language model, web search, Google Drive sync (admin) |
 | `/workspace/admin/audit` | Audit log (admin) |
@@ -99,6 +99,9 @@ Chat preference: `peka_web_search_enabled` in `localStorage`
 | `services/chat.ts` | SSE chat, conversations, source preview, citation download |
 | `services/files.ts` | list/upload/retry/access/delete/download |
 | `services/providerSettings.ts` | get/save/test LLM & Exa |
+| `services/google-drive.ts` | Drive Picker, file import, admin folder sync (get/save/run/stop) |
+| `services/audit.ts` | audit event list (admin) |
+| `services/status.ts` | `/status` poll: online, which internet features are configured |
 
 Notable React Query behavior:
 
