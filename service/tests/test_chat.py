@@ -538,6 +538,53 @@ def test_answer_that_cites_anything_is_left_alone(monkeypatch):
     assert chat_service._attach_citations(cited, {"source-1": _FIGHTING_RESULTS[0]}, "web_search") is cited
 
 
+def test_attach_citations_leaves_a_refusal_alone(monkeypatch):
+    monkeypatch.setattr(chat_service, "rerank_scores", lambda *args: pytest.fail("must not score a refusal"))
+    refusal = chat_service.ModelAnswer(refused=True, blocks=[
+        {"kind": "general", "text": "The documents do not say.", "source_ids": []},
+    ])
+
+    assert chat_service._attach_citations(refusal, {"source-1": _FIGHTING_RESULTS[0]}, "web_search") is refusal
+
+
+def test_refused_flag_survives_answer_normalization():
+    answer = chat_service.ModelAnswer(refused=True, blocks=[
+        {"kind": "general", "text": "The documents do not say.", "source_ids": ["source-2"]},
+    ])
+
+    normalized = chat_service._normalize_model_answer(answer, {"source-1": _FIGHTING_RESULTS[0]})
+
+    assert normalized.refused is True
+    assert normalized.blocks[0].source_ids == [], "an unknown source ID is still dropped"
+
+
+@both_chat_paths
+def test_a_refusal_keeps_no_citations_on_both_chat_paths(monkeypatch, path):
+    refusal = {"refused": True, "blocks": [
+        {"kind": "general", "text": "The documents do not say.", "source_ids": []},
+    ]}
+
+    def generate(messages, output_type):
+        if output_type is chat_service.SearchPlan:
+            return _search_plan("web_search", "school fighting rules")
+        return chat_service.ModelAnswer.model_validate(refusal)
+
+    async def stream_text(messages, output_type):
+        yield json.dumps(refusal)
+
+    monkeypatch.setattr(chat_service, "generate_structured", generate)
+    monkeypatch.setattr(chat_service, "stream_structured_text", stream_text)
+    monkeypatch.setattr(chat_service, "search_knowledge", lambda *args: _FIGHTING_RESULTS)
+    monkeypatch.setattr(chat_service, "perform_web_search", lambda query: _FIGHTING_RESULTS)
+    monkeypatch.setattr(chat_service, "rerank_scores", lambda *args: pytest.fail("must not score a refusal"))
+
+    response = _ask(path, "What is the fighting policy for parents?")
+
+    assert response.answer == "The documents do not say."
+    assert response.refused is True
+    assert response.citations == []
+
+
 def test_empty_search_falls_back_without_citations(monkeypatch):
     calls = []
 
