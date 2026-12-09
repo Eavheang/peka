@@ -31,7 +31,7 @@ make llm-down  # stop and remove the llama container
 make help      # print the commands in order of use
 ```
 
-`make up` does **not** run migrations; run `make migrate` after pulling new ones.
+`make up` does **not** run migrations; run `make migrate` after pulling new ones. Services use Docker's default `no` restart policy, so they stay stopped after a host shutdown or reboot until you run `make up` or `make prod-up` (and `make llm` if used). Add `restart: unless-stopped` if you deploy on an always-on host that should auto-start on boot.
 
 ## Compose services
 

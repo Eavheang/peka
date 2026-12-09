@@ -1,4 +1,4 @@
-FROM oven/bun:1 AS builder
+FROM oven/bun:1.4.5 AS builder
 
 WORKDIR /app
 USER root
@@ -11,7 +11,7 @@ RUN bun install --frozen-lockfile --force
 COPY . .
 RUN bun run build
 
-FROM oven/bun:1-alpine AS runner
+FROM oven/bun:1.4.5-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production

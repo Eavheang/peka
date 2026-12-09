@@ -51,7 +51,7 @@ make down    # stop
 make migrate # apply pending Alembic migrations
 ```
 
-Re-run `make setup` when Dockerfiles or dependency lockfiles change. Source edits hot-reload in development containers.
+Re-run `make setup` when Dockerfiles or dependency lockfiles change. Source edits hot-reload in development containers. Services do not auto-restart after a host shutdown or reboot; run `make up` (or `make prod-up`, and `make llm` if used) after starting the machine.
 
 Dev ports listen on `127.0.0.1`. To publish one on the LAN, edit the bind address in `config/compose.dev.yaml` (for example `"127.0.0.1:5432:5432"` to `"5432:5432"`). Postgres is protected only by its password, and llama has no authentication. See [Security](security.md).
 

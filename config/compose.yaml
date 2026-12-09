@@ -12,7 +12,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-    restart: unless-stopped
 
   webclient:
     build:
@@ -22,7 +21,6 @@ services:
         NEXT_PUBLIC_API_URL: /api
     expose:
       - "3000"
-    restart: unless-stopped
 
   proxy:
     image: nginx:1.31.10-alpine
@@ -33,7 +31,6 @@ services:
       - "${WEBCLIENT_PORT:-3000}:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    restart: unless-stopped
 
   service:
     build:
@@ -50,7 +47,6 @@ services:
         condition: service_healthy
     volumes:
       - file_storage:/app/storage
-    restart: unless-stopped
 
   index-worker:
     build:
@@ -73,7 +69,6 @@ services:
         condition: service_healthy
     volumes:
       - file_storage:/app/storage
-    restart: unless-stopped
 
   embeddings:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
@@ -86,7 +81,6 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10m
-    restart: unless-stopped
 
   reranker:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
@@ -99,7 +93,6 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10m
-    restart: unless-stopped
 
   llama:
     profiles: ["llama"]
@@ -114,7 +107,6 @@ services:
     entrypoint: ["/bin/sh", "-c", "tr -d '\r' < /entrypoint.sh > /tmp/entrypoint.sh && exec /bin/sh /tmp/entrypoint.sh"]
     ports:
       - "127.0.0.1:8080:8080"
-    restart: unless-stopped
 
 volumes:
   postgres_data:
