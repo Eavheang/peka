@@ -521,6 +521,7 @@ def _search_plan(
                 query, (history or [])[-_REWRITE_HISTORY_MESSAGES:], _retrieval_prompt(web_search), timezone_name
             ),
             SearchPlan,
+            think=False,
         )
     except AIModelError:
         logger.warning("Retrieval router failed, searching with the raw question", exc_info=True)
@@ -867,7 +868,7 @@ async def _stream_answer(
     raw_output: list[str] = []
     shown: list[str] = []
     parser = _JsonTextStreamParser(sources)
-    async with aclosing(stream_structured_text(messages, ModelAnswer)) as chunks:
+    async with aclosing(stream_structured_text(messages, ModelAnswer, think=False)) as chunks:
         async for chunk in chunks:
             raw_output.append(chunk)
             delta = parser.feed(chunk)

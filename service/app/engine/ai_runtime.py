@@ -216,6 +216,7 @@ async def stream_structured_text(
     output_type: type[StructuredOutput],
     *,
     model: ai.Model | None = None,
+    think: bool = True,
 ) -> AsyncIterator[str]:
     """Yield text deltas while asking the model for structured output.
 
@@ -232,7 +233,7 @@ async def stream_structured_text(
             emitted = False
             try:
                 async with ai.stream(
-                    model, messages, output_type=output_type, params=_inference_params()
+                    model, messages, output_type=output_type, params=_inference_params(think)
                 ) as stream:
                     async for event in stream:
                         if isinstance(event, ai.events.TextDelta):

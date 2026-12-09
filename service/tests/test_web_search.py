@@ -86,7 +86,7 @@ def test_chat_uses_web_search_only_when_enabled(monkeypatch) -> None:
     }]
     seen = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         seen.append(output_type)
         if output_type is chat_service.SearchPlan:
             return chat_service.SearchPlan(tool="web_search", query="current information")
@@ -119,7 +119,7 @@ def test_router_none_searches_knowledge_base_not_web(monkeypatch) -> None:
     monkeypatch.setattr(
         chat_service,
         "generate_structured",
-        lambda messages, output_type: (
+        lambda messages, output_type, **_: (
             chat_service.SearchPlan(tool="none")
             if output_type is chat_service.SearchPlan
             else chat_service.ModelAnswer(

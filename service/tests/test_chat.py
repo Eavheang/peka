@@ -57,7 +57,7 @@ def two_slots(monkeypatch) -> threading.BoundedSemaphore:
 def test_third_simultaneous_chat_waits_then_answers(monkeypatch, two_slots) -> None:
     running = peak = 0
 
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         nonlocal running, peak
         running += 1
         peak = max(peak, running)
@@ -84,7 +84,7 @@ def test_non_streaming_chats_share_the_same_slots(monkeypatch, two_slots) -> Non
     lock = threading.Lock()
     running = peak = 0
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         nonlocal running, peak
         with lock:
             running += 1
@@ -106,7 +106,7 @@ def test_non_streaming_chats_share_the_same_slots(monkeypatch, two_slots) -> Non
 def test_stopping_a_chat_frees_its_slot_and_cancels_its_model_call(monkeypatch, two_slots) -> None:
     closed = []
 
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         try:
             yield '{"blocks":[{"kind":"general","text":"Ans'
             await asyncio.sleep(60)
@@ -144,13 +144,13 @@ def _count_model_calls(monkeypatch, plan=None) -> list:
     """Fake the model on both chat paths and return what it was asked for, in order."""
     calls = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         calls.append(output_type)
         if output_type is chat_service.SearchPlan:
             return plan
         return chat_service.ModelAnswer.model_validate_json(ANSWER_JSON)
 
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         calls.append(output_type)
         yield ANSWER_JSON
 
@@ -208,11 +208,26 @@ def test_first_turn_with_web_search_on_still_plans(monkeypatch, path) -> None:
     assert searched == ["latest release"]
 
 
-def test_query_rewrite_sends_only_the_last_exchanges(monkeypatch) -> None:
-    sent = []
+def test_streamed_answer_is_generated_without_reasoning(monkeypatch) -> None:
+    options = []
 
-    def generate(messages, output_type):
+    async def stream_text(messages, output_type, **kwargs):
+        options.append(kwargs)
+        yield ANSWER_JSON
+
+    monkeypatch.setattr(chat_service, "stream_structured_text", stream_text)
+
+    _ask("stream", "What is 2 + 2?")
+
+    assert options == [{"think": False}]
+
+
+def test_query_rewrite_sends_only_the_last_exchanges_without_reasoning(monkeypatch) -> None:
+    sent, options = [], {}
+
+    def generate(messages, output_type, **kwargs):
         sent.extend(messages)
+        options.update(kwargs)
         return chat_service.SearchPlan(tool="search_knowledge_base", query="rewritten")
 
     monkeypatch.setattr(chat_service, "generate_structured", generate)
@@ -222,6 +237,7 @@ def test_query_rewrite_sends_only_the_last_exchanges(monkeypatch) -> None:
 
     assert plan.query == "rewritten"
     assert len(sent) == 1 + chat_service._REWRITE_HISTORY_MESSAGES + 1  # System, recent history, question.
+    assert options == {"think": False}
 
 
 @both_chat_paths
@@ -251,7 +267,7 @@ def _follow_up_model(monkeypatch, follow_up: str | None) -> list:
             return chat_service.FollowUpSearch(query=follow_up)
         return chat_service.ModelAnswer.model_validate_json(ANSWER_JSON)
 
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         calls.append(output_type)
         yield ANSWER_JSON
 
@@ -352,7 +368,7 @@ def test_search_plan_without_query_searches_with_raw_question(monkeypatch) -> No
     monkeypatch.setattr(
         chat_service,
         "generate_structured",
-        lambda messages, output_type: (
+        lambda messages, output_type, **_: (
             _search_plan("search_knowledge_base", None)
             if output_type is chat_service.SearchPlan
             else chat_service.ModelAnswer(
@@ -368,7 +384,7 @@ def test_search_plan_without_query_searches_with_raw_question(monkeypatch) -> No
 
 
 def test_answer_rejects_json_with_model_preamble_and_trailing_text(monkeypatch) -> None:
-    def invalid_output(messages, output_type):
+    def invalid_output(messages, output_type, **_):
         raise chat_service.AIModelError("Model returned an invalid structured response")
 
     monkeypatch.setattr(chat_service, "generate_structured", invalid_output)
@@ -378,7 +394,7 @@ def test_answer_rejects_json_with_model_preamble_and_trailing_text(monkeypatch) 
 
 
 def test_invalid_structured_answer_fails_closed(monkeypatch) -> None:
-    def invalid_output(messages, output_type):
+    def invalid_output(messages, output_type, **_):
         raise chat_service.AIModelError("Model returned an invalid structured response")
 
     monkeypatch.setattr(chat_service, "generate_structured", invalid_output)
@@ -410,7 +426,7 @@ def test_grounded_answer_carries_citations(monkeypatch) -> None:
     ]
     seen: dict = {}
 
-    def fake_generation(messages, output_type):
+    def fake_generation(messages, output_type, **_):
         seen["prompt"] = messages[-1].text
         return chat_service.ModelAnswer(
             blocks=[
@@ -459,13 +475,13 @@ def _answer_uncited(monkeypatch) -> list:
     """Fake a model that cites nothing on both chat paths; returns the answer calls it got."""
     calls = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         if output_type is chat_service.SearchPlan:
             return _search_plan("web_search", "school fighting rules")
         calls.append(messages[-1].text)
         return chat_service.ModelAnswer.model_validate(_UNCITED)
 
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         calls.append(messages[-1].text)
         yield json.dumps(_UNCITED)
 
@@ -541,7 +557,7 @@ def test_answer_that_cites_anything_is_left_alone(monkeypatch):
 def test_empty_search_falls_back_without_citations(monkeypatch):
     calls = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         calls.append(output_type)
         assert "<search_results>\nnone\n</search_results>" in messages[-1].text
         return chat_service.ModelAnswer(
@@ -572,7 +588,7 @@ def test_invalid_answer_sources_are_dropped_without_retry(monkeypatch, blocks):
     monkeypatch.setattr(
         chat_service,
         "generate_structured",
-        lambda messages, output_type: chat_service.ModelAnswer(blocks=blocks),
+        lambda messages, output_type, **_: chat_service.ModelAnswer(blocks=blocks),
     )
     response = chat_service.answer_from_knowledge("question", "staff")
 
@@ -591,7 +607,7 @@ def test_mixed_answer_remaps_and_deduplicates_sources(monkeypatch):
         searches.append((query, role))
         return results
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         return chat_service.ModelAnswer(
             blocks=[
                 {
@@ -620,7 +636,7 @@ def test_mixed_answer_remaps_and_deduplicates_sources(monkeypatch):
 def test_answer_formats_markdown_bullets_without_changing_stream_content(monkeypatch):
     results = [{"title": "report.pdf", "heading": "Sales", "snippet": "Sales increased.", "source_locations": []}]
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         return chat_service.ModelAnswer(
             blocks=[
                 {
@@ -654,7 +670,7 @@ def test_answer_formats_markdown_bullets_without_changing_stream_content(monkeyp
 
 def test_a_one_fact_question_searches_once(monkeypatch):
     searches = []
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         return chat_service.ModelAnswer(
             blocks=[{"kind": "general", "text": "No results.", "source_ids": []}]
         )
@@ -670,7 +686,7 @@ def test_model_receives_bounded_conversation_context(monkeypatch):
     history = [{"role": "user", "content": "old", "id": "ignored"}] * 25
     history.append({"role": "assistant", "content": "Option two is distribution."})
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         if output_type is chat_service.SearchPlan:
             return _search_plan()
         seen.extend(messages)
@@ -754,7 +770,7 @@ def test_model_routes_ambiguous_follow_up_to_current_knowledge_search(monkeypatc
         "source_locations": [],
     }
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         if output_type is chat_service.SearchPlan:
             router_messages.extend(messages)
             return _search_plan(
@@ -793,7 +809,7 @@ def test_retrieval_router_prompt_has_only_search_plan_schema(monkeypatch):
         {"role": "assistant", "content": "The policy defines three discipline levels."},
     ]
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         if output_type is chat_service.SearchPlan:
             assert '"blocks"' not in messages[0].text
             return _search_plan("search_knowledge_base", "school policy discipline consequences")
@@ -819,7 +835,7 @@ def test_model_selects_knowledge_base_for_contextual_follow_up(monkeypatch):
 
     seen = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         seen.append(output_type)
         if output_type is chat_service.SearchPlan:
             return _search_plan(
@@ -1223,7 +1239,7 @@ def test_stream_falls_back_to_the_plain_text_answer_without_regenerating(monkeyp
 def test_stream_fails_clearly_on_broken_json_without_regenerating(monkeypatch, two_slots) -> None:
     calls = []
 
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         calls.append(output_type)
         yield '{"blocks":[{"kind":"gen'
 
@@ -1578,7 +1594,7 @@ def test_document_question_without_results_is_refused_without_an_answer_call(mon
 
 
 def _weak_answer(source_ids):
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         if output_type is chat_service.ModelAnswer:
             assert "only weak matches" in messages[-1].text
             return chat_service.ModelAnswer(
@@ -1651,14 +1667,14 @@ def test_stream_shows_the_clarifying_answer(monkeypatch) -> None:
 
 @pytest.mark.parametrize("path", ["plain", "stream"])
 def test_other_question_without_evidence_still_reaches_the_model(monkeypatch, path) -> None:
-    async def stream_text(messages, output_type):
+    async def stream_text(messages, output_type, **_):
         yield ANSWER_JSON
 
     monkeypatch.setattr(chat_service, "search_knowledge", lambda *args: _WEAK_EVIDENCE)
     monkeypatch.setattr(
         chat_service,
         "generate_structured",
-        lambda messages, output_type: chat_service.ModelAnswer(
+        lambda messages, output_type, **_: chat_service.ModelAnswer(
             blocks=[{"kind": "general", "text": "Answer", "source_ids": []}]
         ),
     )
@@ -1673,7 +1689,7 @@ def test_other_question_without_evidence_still_reaches_the_model(monkeypatch, pa
 def test_usable_evidence_reaches_the_model_without_the_classifier(monkeypatch, score) -> None:
     prompts = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         prompts.append(messages[-1].text)
         return chat_service.ModelAnswer(blocks=[{"kind": "general", "text": "Answer", "source_ids": []}])
 
@@ -1687,7 +1703,7 @@ def test_usable_evidence_reaches_the_model_without_the_classifier(monkeypatch, s
 
 
 def test_web_search_results_are_not_gated(monkeypatch) -> None:
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         if output_type is chat_service.SearchPlan:
             return _search_plan("web_search", "latest news")
         return chat_service.ModelAnswer(blocks=[{"kind": "general", "text": "Answer", "source_ids": []}])
@@ -1702,7 +1718,7 @@ def test_web_search_results_are_not_gated(monkeypatch) -> None:
 def test_needs_documents_reads_the_classifier_with_the_whole_conversation(monkeypatch) -> None:
     seen = []
 
-    def generate(messages, output_type):
+    def generate(messages, output_type, **_):
         seen.append(messages)
         return output_type(scope="organization_fact")
 
@@ -1715,7 +1731,7 @@ def test_needs_documents_reads_the_classifier_with_the_whole_conversation(monkey
 
 
 def test_needs_documents_answers_normally_when_the_classifier_fails(monkeypatch) -> None:
-    def fail(messages, output_type):
+    def fail(messages, output_type, **_):
         raise chat_service.AIModelError("down")
 
     monkeypatch.setattr(chat_service, "generate_structured", fail)
