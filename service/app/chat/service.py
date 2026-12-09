@@ -55,7 +55,9 @@ _SYSTEM_PROMPT = (
     "Public web search is available only when the user enables it. The server may require "
     "web_search for public factual questions. Cite the returned web sources. "
     "When answering, return only valid JSON matching this shape: "
-    '{"blocks":[{"kind":"general","text":"answer","source_ids":[]}]} . '
+    '{"refused":false,"blocks":[{"kind":"general","text":"answer","source_ids":[]}]} . '
+    "Set refused to true only when the answer is a refusal like that one, because no source "
+    "states the missing fact; the server then saves it without sources. Otherwise set it false. "
     "Each answer block must be either general (with an empty source_ids list) or grounded "
     "(with one or more source IDs from this turn's search). "
     "Separate sourced facts from general analysis in different blocks. "
@@ -160,6 +162,9 @@ class AnswerBlock(BaseModel):
 
 class ModelAnswer(BaseModel):
     model_config = ConfigDict(extra="ignore")
+    # The model's own word that it refused to answer: no source holds the fact. A refusal must never
+    # carry citations, whatever the reranker would match against its "the documents do not say" text.
+    refused: bool = False
     blocks: list[AnswerBlock] = Field(min_length=1)
 
 
@@ -397,7 +402,7 @@ def _normalize_model_answer(answer: ModelAnswer, sources: dict[str, dict]) -> Mo
                 source_ids=source_ids,
             )
         )
-    return ModelAnswer(blocks=blocks)
+    return ModelAnswer(refused=answer.refused, blocks=blocks)
 
 
 def _citations(results: list[dict]) -> list[Citation]:
@@ -679,8 +684,12 @@ def _attach_citations(answer: ModelAnswer, sources: dict[str, dict], tool: str) 
     The local model leaves every source_ids list empty on about one turn in five. Each block cites the
     best-scoring sources above the floor that together hold every number it states: the best one alone
     when it states none. A block whose numbers those sources do not all hold stays general.
+    A refusal asks no question, so it is left alone: citing it would dress "the documents do not say"
+    up as an answer taken from them.
     """
     # ponytail: the reranker scores topic, not truth, and the number check only covers digits.
+    if answer.refused:
+        return answer
     results = list(sources.values())
     if not _results_are_relevant(tool, results) or any(block.source_ids for block in answer.blocks):
         return answer
@@ -721,6 +730,8 @@ def _attach_citations(answer: ModelAnswer, sources: dict[str, dict], tool: str) 
 
 def _cited_or_clarifying(answer: ModelAnswer, sources: dict[str, dict]) -> ChatResponse:
     """Keep a weak-evidence answer only if it cites a source; otherwise ask what the user meant."""
+    if answer.refused:
+        return _response_or_refusal(answer, sources)
     if any(block.source_ids for block in answer.blocks):
         return _response_from_model_answer(answer, sources)
     return ChatResponse(answer=_clarifying_answer(list(sources.values())), refused=True, citations=[])
@@ -745,6 +756,14 @@ def _response_from_model_answer(
         answer="\n\n".join(paragraphs), refused=False,
         citations=_citations([sources[source_id] for source_id in used_ids]),
     )
+
+
+def _response_or_refusal(answer: ModelAnswer, sources: dict[str, dict]) -> ChatResponse:
+    """A refusal answers nothing, so it is saved without citations and marked refused."""
+    if not answer.refused:
+        return _response_from_model_answer(answer, sources)
+    text = "\n\n".join(_normalize_answer_markdown(block.text) for block in answer.blocks)
+    return ChatResponse(answer=text, refused=True, citations=[])
 
 
 def answer_from_knowledge(
@@ -787,7 +806,7 @@ def answer_from_knowledge(
         answer = _attach_citations(_generate_valid_answer(messages, sources), sources, search_plan.tool)
 
     # Preserve the existing persisted answer format so old and new chats render identically.
-    return _response_from_model_answer(answer, sources)
+    return _response_or_refusal(answer, sources)
 
 
 async def stream_answer_from_knowledge(
@@ -906,7 +925,7 @@ async def _stream_answer(
 
     # The client replaces the streamed text with the saved answer, so added markers need no reset.
     answer = await asyncio.to_thread(_attach_citations, answer, sources, search_plan.tool)
-    yield ChatStreamCompleted(_response_from_model_answer(answer, sources))
+    yield ChatStreamCompleted(_response_or_refusal(answer, sources))
 
 
 def persist_response(
