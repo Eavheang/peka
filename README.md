@@ -235,3 +235,7 @@ Browse it as a site with search: **[peka.eavheang.me](https://peka.eavheang.me/)
 - **Workflow & Architecture:** [How It Works](docs/how-it-works.md) · [Architecture Overview](docs/architecture/overview.md) · [Document Indexing](docs/architecture/indexing.md) · [Chat & RAG](docs/architecture/chat-and-rag.md) · [Key Flows](docs/architecture/flows.md)
 - **Build & Operate:** [Getting Started](docs/getting-started.md) · [API Reference](docs/service/api-reference.md) · [Data Model](docs/service/data-model.md) · [Docker & Config](docs/config/README.md) · [Security](docs/security.md) · [Backup & Restore](docs/backup-and-restore.md)
 - **Evaluation & Index:** [Answer-Quality Evaluation](docs/evaluation.md) · [All Docs](docs/README.md)
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, running tests, Git hooks, CI checks, and code conventions, or browse [`good first issue`](https://github.com/Eavheang/peka/labels/good%20first%20issue) issues to get started.
