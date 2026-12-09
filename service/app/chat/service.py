@@ -64,7 +64,8 @@ _SYSTEM_PROMPT = (
     "never in a general block. Read tables and metric rows carefully, answer only what was "
     "asked, and do not add related facts or boilerplate. If none of the sources contains the "
     "answer, say plainly that the documents do not contain it. "
-    "Do not write citation markers or source lists in text; the server adds them. "
+    "Do not write citation markers, source IDs or source lists in text; put source IDs only in "
+    "source_ids, and the server adds the markers. "
     "Do not reuse historical source IDs. Return at least one nonempty block."
 )
 
@@ -654,8 +655,9 @@ def _source_context(
         "<search_results>\n"
         f"{payload}\n"
         "</search_results>\n\n"
-        f"{note}Now answer the original user question. If the current-turn source IDs are "
-        "'none', use only general blocks with an empty source_ids list."
+        f"{note}Now answer the original user question. Start with the answer itself: do not "
+        "describe these search results, restate the question, or say what you will do. If the "
+        "current-turn source IDs are 'none', use only general blocks with an empty source_ids list."
     )
 
 
