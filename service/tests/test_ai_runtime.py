@@ -109,6 +109,29 @@ def _fake_model() -> "ai.testing.FakeModel":
     return ai.testing.FakeModel([ai.user_message("question"), ai.assistant_message(ANSWER)])
 
 
+def test_stream_structured_text_without_thinking_keeps_the_grammar(monkeypatch) -> None:
+    sent = []
+    original = ai.stream
+
+    def spy(*args, **kwargs):
+        sent.append(kwargs)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(ai, "stream", spy)
+
+    async def collect() -> list[str]:
+        return [
+            chunk
+            async for chunk in stream_structured_text(
+                [ai.user_message("question")], ModelAnswer, model=_fake_model(), think=False
+            )
+        ]
+
+    assert "Answer" in "".join(asyncio.run(collect()))
+    assert sent[0]["output_type"] is ModelAnswer
+    assert sent[0]["params"].reasoning.effort is None
+
+
 def _flaky_stream(
     monkeypatch, plan: list[str], message: str = "The operation was aborted"
 ) -> list[str]:

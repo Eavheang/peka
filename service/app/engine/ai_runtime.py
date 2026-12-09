@@ -144,8 +144,9 @@ async def _run_structured_stream(
     output_type: type[StructuredOutput],
     think: bool,
 ) -> StructuredOutput:
-    # Without thinking, also without a JSON grammar: llama.cpp still thinks under one, even at
-    # reasoning_effort "none". A short plan took 2 to 6 seconds with thinking and 0.5 without.
+    # Without thinking, also without a JSON grammar: under one, llama.cpp lets the model think even at
+    # reasoning_effort "none", and whether it does depends on the prompt. The planner prompts do; the
+    # streamed answer's prompt does not, so stream_structured_text keeps its grammar.
     # ponytail: no grammar means nothing forces valid JSON; invalid output fails like any other.
     async with ai.stream(
         model, messages, output_type=output_type if think else None, params=_inference_params(think)
@@ -216,6 +217,7 @@ async def stream_structured_text(
     output_type: type[StructuredOutput],
     *,
     model: ai.Model | None = None,
+    think: bool = True,
 ) -> AsyncIterator[str]:
     """Yield text deltas while asking the model for structured output.
 
@@ -232,7 +234,7 @@ async def stream_structured_text(
             emitted = False
             try:
                 async with ai.stream(
-                    model, messages, output_type=output_type, params=_inference_params()
+                    model, messages, output_type=output_type, params=_inference_params(think)
                 ) as stream:
                     async for event in stream:
                         if isinstance(event, ai.events.TextDelta):

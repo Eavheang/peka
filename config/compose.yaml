@@ -96,7 +96,7 @@ services:
 
   llama:
     profiles: ["llama"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b11243
     gpus: all
     env_file:
       - ../service/.env
