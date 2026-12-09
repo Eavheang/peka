@@ -1,6 +1,7 @@
 services:
   webclient:
-    image: oven/bun:1
+    build: !reset null
+    image: oven/bun:1.4.5
     user: root
     working_dir: /app
     volumes:
@@ -59,7 +60,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    restart: unless-stopped
 
 volumes:
   webclient_node_modules:
