@@ -647,7 +647,7 @@ function ChatMessageBubble({
             <RotateCcw aria-hidden="true" />
           </Button>
         )}
-        {!isUser && result && result.citations.length > 0 && (
+        {!isUser && result && !result.refused && result.citations.length > 0 && (
           <details className="mt-5 border-t border-border pt-4">
             <summary className="cursor-pointer text-xs font-semibold text-muted hover:text-foreground">
               Sources ({result.citations.length})

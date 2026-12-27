@@ -55,7 +55,7 @@ _SYSTEM_PROMPT = (
     "Public web search is available only when the user enables it. The server may require "
     "web_search for public factual questions. Cite the returned web sources. "
     "When answering, return only valid JSON matching this shape: "
-    '{"blocks":[{"kind":"general","text":"answer","source_ids":[]}]} . '
+    '{"blocks":[{"kind":"general","text":"answer","source_ids":[]}],"refused":false} . '
     "Each answer block must be either general (with an empty source_ids list) or grounded "
     "(with one or more source IDs from this turn's search). "
     "Separate sourced facts from general analysis in different blocks. "
@@ -64,6 +64,8 @@ _SYSTEM_PROMPT = (
     "never in a general block. Read tables and metric rows carefully, answer only what was "
     "asked, and do not add related facts or boilerplate. If none of the sources contains the "
     "answer, say plainly that the documents do not contain it. "
+    "Set refused to true only when the whole answer says the requested information is missing or "
+    "unknown, and then leave every source_ids list empty. If any part is answered, set it to false. "
     "Do not write citation markers, source IDs or source lists in text; put source IDs only in "
     "source_ids, and the server adds the markers. "
     "Do not reuse historical source IDs. Return at least one nonempty block."
@@ -100,7 +102,8 @@ _UNRELATED_RESULTS_NOTE = (
 # question, a table row), so the model reads them, but must not fill the gap from general knowledge.
 _WEAK_RESULTS_NOTE = (
     "The search found only weak matches for this question. Answer only from a result that states the "
-    "answer, and cite it. If no result states it, say the documents do not say, in one general block."
+    "answer, and cite it. If no result states it, say the documents do not say, in one general block, "
+    "and set refused to true."
 )
 
 # A question that may join two facts gets a second search, for what the first one's results leave out.
@@ -162,6 +165,8 @@ class AnswerBlock(BaseModel):
 class ModelAnswer(BaseModel):
     model_config = ConfigDict(extra="ignore")
     blocks: list[AnswerBlock] = Field(min_length=1)
+    # After blocks, so the model judges the answer it has already written.
+    refused: bool = False
 
 
 @dataclass(frozen=True)
@@ -385,11 +390,11 @@ def _normalize_answer_markdown(text: str) -> str:
 
 
 def _normalize_model_answer(answer: ModelAnswer, sources: dict[str, dict]) -> ModelAnswer:
-    """Keep one-shot answers usable when the model returns imperfect source metadata."""
+    """Drop source IDs that are not from this turn, and every source ID of a refusal."""
     blocks = []
     for block in answer.blocks:
         source_ids = list(
-            dict.fromkeys(source_id for source_id in block.source_ids if source_id in sources)
+            dict.fromkeys(source_id for source_id in block.source_ids if source_id in sources and not answer.refused)
         )
         blocks.append(
             AnswerBlock(
@@ -398,7 +403,7 @@ def _normalize_model_answer(answer: ModelAnswer, sources: dict[str, dict]) -> Mo
                 source_ids=source_ids,
             )
         )
-    return ModelAnswer(blocks=blocks)
+    return ModelAnswer(blocks=blocks, refused=answer.refused)
 
 
 def _citations(results: list[dict]) -> list[Citation]:
@@ -684,6 +689,8 @@ def _attach_citations(answer: ModelAnswer, sources: dict[str, dict], tool: str) 
     when it states none. A block whose numbers those sources do not all hold stays general.
     """
     # ponytail: the reranker scores topic, not truth, and the number check only covers digits.
+    if answer.refused:
+        return answer
     results = list(sources.values())
     if not _results_are_relevant(tool, results) or any(block.source_ids for block in answer.blocks):
         return answer
@@ -745,7 +752,7 @@ def _response_from_model_answer(
             text += " " + " ".join(markers)
         paragraphs.append(text)
     return ChatResponse(
-        answer="\n\n".join(paragraphs), refused=False,
+        answer="\n\n".join(paragraphs), refused=answer.refused,
         citations=_citations([sources[source_id] for source_id in used_ids]),
     )
 

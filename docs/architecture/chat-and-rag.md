@@ -121,7 +121,7 @@ After a knowledge-base search, the evidence is weak when there are no results or
 
 Web search, and a search with no rerank score because the reranker is down, skip this check. If the classifier call fails, the turn is answered normally.
 
-The score only shows that no passage matches the question. When a passage matches but does not contain the fact (the score is high and the fact is missing), the answer model declines in words and `refused` stays `false`.
+The score only shows that no passage matches the question. When a passage matches but does not contain the fact (the score is high and the fact is missing), the answer model declines in words and sets `refused` to `true` itself. The server then drops any source IDs and skips the citation step, so a refusal never shows a citation.
 
 ### Prompt size
 
