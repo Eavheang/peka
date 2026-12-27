@@ -84,7 +84,7 @@ Remaining problems:
 - **Q2 and Q23 are correct but uncited**, so nothing backs them. RAGAS faithfulness and recall would score them 0.
 - **Q60 declines correctly but still cites a document** (the handbook). The `abstained` metric requires no citations, so it would score 0 and the unanswerable set would read 7/8.
 - **Unrequested detail**: Q14 lists payment terms for four other suppliers, and Q29 hedges with "likely".
-- **`refused` is never `true`**, even on correct "I do not have information" replies. The server has since started refusing when no passage matches.
+- **`refused` is never `true`**, even on correct "I do not have information" replies. The server has since started refusing when no passage matches, and the model now sets `refused` on replies it declines in words.
 - **Citations were not checked against the answers.** Correctness is judged on the answer text alone.
 
 ## Earlier runs
@@ -114,7 +114,7 @@ Ordered by expected gain. These runs predate source-text indexing, which now cov
 1. **No longer applies: use a larger model for OKF conversion.** A larger model gave far better page structure (run A), but OKF conversion has been removed.
 2. **Keep metric tables as their own chunk and include the row labels with the numbers.** A chunk like "Metrics table, Rate Limits: baseline 47%, target 82%, owner Finance Group" matches "who owns rate limits" much better than a markdown table under a generic heading.
 3. **Make headings unique within a page.** Two sections with the same heading hid a delivery calendar.
-4. **Reject or retry answers with no citations,** and set `refused` when the answer says the information is not available. The server now refuses when no passage matches. A reply the model declines in words still has `refused: false`.
+4. **Reject or retry answers with no citations,** and set `refused` when the answer says the information is not available. The server now refuses when no passage matches. A reply the model declines in words now sets `refused` too.
 5. **Deduplicate formats at upload or rank one format per topic,** so answers stop mixing conflicting figures from copies of the same report.
 6. **Cap chunk length below the embedding model's 512 tokens.** Done: chunks are now capped at 400 tokens (`MAX_CHUNK_TOKENS` in `service/app/engine/chunks/chunker.py`).
 

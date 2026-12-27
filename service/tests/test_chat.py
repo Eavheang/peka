@@ -529,6 +529,43 @@ def test_attach_citations_cites_only_matching_sources(text, scores, monkeypatch)
     assert attached.blocks[0].source_ids == []
 
 
+def test_attach_citations_skips_a_refusal(monkeypatch):
+    monkeypatch.setattr(chat_service, "rerank_scores", lambda *args: pytest.fail("must not score"))
+    refusal = chat_service.ModelAnswer(
+        blocks=[{"kind": "general", "text": "The documents do not say.", "source_ids": []}], refused=True
+    )
+
+    assert chat_service._attach_citations(refusal, {"source-1": _FIGHTING_RESULTS[0]}, "web_search") is refusal
+
+
+@both_chat_paths
+@pytest.mark.parametrize("source_ids", [[], ["source-1"]], ids=["uncited", "cited by the model"])
+def test_refusal_in_words_has_no_citations(monkeypatch, path, source_ids):
+    refusal = {
+        "blocks": [{"kind": "general", "text": "The documents do not say.", "source_ids": source_ids}],
+        "refused": True,
+    }
+
+    async def stream_text(messages, output_type, **_):
+        yield json.dumps(refusal)
+
+    monkeypatch.setattr(
+        chat_service, "generate_structured", lambda *args, **_: chat_service.ModelAnswer.model_validate(refusal)
+    )
+    monkeypatch.setattr(chat_service, "stream_structured_text", stream_text)
+    monkeypatch.setattr(chat_service.settings, "search_evidence_floor", 0)
+    monkeypatch.setattr(
+        chat_service, "search_knowledge", lambda *args: [{**_FIGHTING_RESULTS[0], "rerank_score": 0.9}]
+    )
+    monkeypatch.setattr(chat_service, "rerank_scores", lambda query, texts: [0.9 for _ in texts])
+
+    response = _ask(path, "Who is the headteacher?")
+
+    assert response.refused is True
+    assert response.citations == []
+    assert response.answer == "The documents do not say."
+
+
 def test_attach_citations_picks_the_sources_holding_the_numbers(monkeypatch):
     sources = {
         "source-1": {"title": "a.pdf", "heading": "", "content": "Stipends moved by 32 percent."},
